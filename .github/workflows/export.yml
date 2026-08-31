@@ -1,0 +1,29 @@
+name: "Godot Android Export"
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  export:
+    name: Export APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Godot Android Export
+        uses: firebelley/godot-export@v5.2.1
+        with:
+          godot_executable_file_subpath: 'godot'
+          godot_export_templates_file_subpath: 'templates'
+          relative_project_path: './criminal_russia'
+          archive_output: true
+          export_debug: true
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build
+          path: /github/home/.local/share/godot/builds/
