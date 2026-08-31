@@ -1,0 +1,73 @@
+[gd_scene load_steps=2 format=3 uid="uid://touch_controls"]
+
+[ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="1_script"]
+
+[node name="TouchControls" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="LeftSide" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -220.0
+offset_right = 200.0
+offset_bottom = -40.0
+mouse_filter = 2
+
+[node name="JoystickBase" type="TextureRect" parent="LeftSide"]
+layout_mode = 0
+offset_right = 160.0
+offset_bottom = 160.0
+modulate = Color(1, 1, 1, 0.35)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+; NOTE: no texture assigned -- this ships as a plain semi-transparent
+; rect placeholder. Assign a real joystick-base sprite in the
+; editor Inspector (texture property) once art is available; the
+; script only cares about this node's size/position for hit-testing
+; and knob-clamping math, so gameplay works before art does.
+
+[node name="JoystickKnob" type="TextureRect" parent="LeftSide/JoystickBase"]
+layout_mode = 0
+offset_left = 55.0
+offset_top = 55.0
+offset_right = 105.0
+offset_bottom = 105.0
+modulate = Color(1, 1, 1, 0.7)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="RightSide" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -260.0
+offset_right = -40.0
+offset_bottom = -40.0
+mouse_filter = 2
+
+[node name="JumpButton" type="TouchScreenButton" parent="RightSide"]
+position = Vector2(160, 40)
+; No texture_normal assigned -- placeholder circle drawn by the
+; engine's default TouchScreenButton bounding shape until art
+; exists. Functional immediately, just invisible/untextured; add
+; texture_normal + texture_pressed in the Inspector when ready.
+
+[node name="RunButton" type="TouchScreenButton" parent="RightSide"]
+position = Vector2(40, 100)
+
+[node name="PunchButton" type="TouchScreenButton" parent="RightSide"]
+position = Vector2(100, 160)

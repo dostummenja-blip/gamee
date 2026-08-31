@@ -1,0 +1,128 @@
+[gd_scene load_steps=13 format=3 uid="uid://player_scene"]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="PackedScene" path="res://assets/character/character_base.fbx" id="2_charmesh"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.4
+height = 1.8
+
+; ── AnimationTree BlendTree ──────────────────────────────────
+; Sub-resources are declared bottom-up: leaf AnimationNodeAnimation
+; nodes first, then the BlendSpace1D/OneShot nodes that reference
+; them, then the BlendTree that assembles everything. Godot's
+; .tscn format requires a SubResource to be defined above the
+; point where its ID is first referenced.
+;
+; Parameter paths this tree exposes (used by player.gd, unchanged):
+;   parameters/locomotion/blend_position   float  0=idle -> 1=run
+;   parameters/conditions/is_jumping       bool   feeds jump OneShot
+;   parameters/conditions/is_running       bool   reserved for a
+;     future hard state switch; blend_position alone already
+;     drives walk<->run today so player.gd sets this but the tree
+;     doesn't yet branch on it. Safe to leave as-is.
+
+[sub_resource type="AnimationNodeAnimation" id="AnimNode_idle"]
+animation = &"Walking"
+; NOTE (see BUILD_NOTES.md "Missing idle animation"): no dedicated
+; Idle.fbx was in the upload, so Walking doubles as the idle pose
+; for now. Functional, but a real idle-breathing loop would read
+; much better -- swap this animation reference the moment one
+; exists.
+
+[sub_resource type="AnimationNodeAnimation" id="AnimNode_walk"]
+animation = &"Walking"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimNode_run"]
+animation = &"Running"
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="BlendSpace1D_locomotion"]
+blend_point_0/node = SubResource("AnimNode_idle")
+blend_point_0/pos = 0.0
+blend_point_1/node = SubResource("AnimNode_walk")
+blend_point_1/pos = 0.5
+blend_point_2/node = SubResource("AnimNode_run")
+blend_point_2/pos = 1.0
+min_space = 0.0
+max_space = 1.0
+snap = 0.1
+value_label = "speed_ratio"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimNode_jump"]
+animation = &"Running_Jump"
+
+[sub_resource type="AnimationNodeOneShot" id="OneShot_jump"]
+fadein_time = 0.1
+fadeout_time = 0.2
+
+[sub_resource type="AnimationNodeAnimation" id="AnimNode_punch"]
+animation = &"Illegal_Elbow_Punch"
+
+[sub_resource type="AnimationNodeOneShot" id="OneShot_punch"]
+fadein_time = 0.05
+fadeout_time = 0.15
+
+[sub_resource type="AnimationNodeAnimation" id="AnimNode_climb"]
+animation = &"Freehang_Climb"
+; Not yet wired into the blend tree output chain -- climbing needs
+; its own physics state (ledge detection, position-locking) beyond
+; what player.gd currently does. The animation node exists here so
+; it's one line to plug in once that system is built. See
+; BUILD_NOTES.md "Climb system is stubbed, not wired."
+
+[sub_resource type="AnimationNodeBlendTree" id="BlendTree_root"]
+graph_offset = Vector2(-300, 0)
+; node_connections is a flat list of quadruples:
+;   [to_node, to_port, from_node, from_port] repeated per edge.
+; Chain: locomotion -> jump_oneshot (interrupts loco with jump_anim
+; when triggered) -> punch_oneshot (interrupts whatever's playing
+; with punch_anim when triggered) -> output.
+nodes/locomotion/node = SubResource("BlendSpace1D_locomotion")
+nodes/locomotion/position = Vector2(-200, -100)
+nodes/jump_anim/node = SubResource("AnimNode_jump")
+nodes/jump_anim/position = Vector2(-200, 100)
+nodes/jump_oneshot/node = SubResource("OneShot_jump")
+nodes/jump_oneshot/position = Vector2(100, 0)
+nodes/punch_anim/node = SubResource("AnimNode_punch")
+nodes/punch_anim/position = Vector2(100, 200)
+nodes/punch_oneshot/node = SubResource("OneShot_punch")
+nodes/punch_oneshot/position = Vector2(400, 0)
+node_connections = [&"jump_oneshot", 0, &"locomotion", &"jump_oneshot", 1, &"jump_anim", &"punch_oneshot", 0, &"jump_oneshot", &"punch_oneshot", 1, &"punch_anim", &"output", 0, &"punch_oneshot"]
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("CapsuleShape3D_1")
+position = Vector3(0, 0.9, 0)
+
+[node name="CharacterModel" parent="." instance=ExtResource("2_charmesh")]
+; The Mixamo "Beta_Surface" mesh + mixamorig: skeleton extracted
+; from character_base.fbx (originally your Walking.fbx upload).
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="CharacterModel"]
+; Godot auto-populates this with the Walking clip baked into
+; character_base.fbx on import. The other three clips (Running,
+; Running_Jump, Illegal_Elbow_Punch, Freehang_Climb) live in their
+; own separate FBX imports and are NOT auto-merged into this
+; player by Godot -- that's a one-time step. Two ways to do it,
+; both documented in BUILD_NOTES.md:
+;   (a) run scripts/tools/merge_animations.gd once from the editor
+;       (included, does it programmatically), or
+;   (b) manually add each clip to this AnimationPlayer's library
+;       via the Animation panel's "Load Animation" per clip.
+
+[node name="AnimationTree" type="AnimationTree" parent="."]
+tree_root = SubResource("BlendTree_root")
+anim_player = NodePath("../CharacterModel/AnimationPlayer")
+active = true
+
+[node name="CameraPivot" type="Node3D" parent="."]
+position = Vector3(0, 1.6, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot"]
+spring_length = 5.0
+position = Vector3(0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D"]
+current = true
