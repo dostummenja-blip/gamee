@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   export:
@@ -16,8 +17,9 @@ jobs:
       - name: Godot Android Export
         uses: firebelley/godot-export@v5.2.1
         with:
-          godot_executable_file_subpath: 'godot'
-          godot_export_templates_file_subpath: 'templates'
+          godot_version: '4.2.2'
+          godot_executable_download_url: 'https://downloads.tuxfamily.org/godotengine/4.2.2/Godot_v4.2.2-stable_linux.x86_64.zip'
+          godot_export_templates_download_url: 'https://downloads.tuxfamily.org/godotengine/4.2.2/Godot_v4.2.2-stable_export_templates.tpz'
           relative_project_path: './criminal_russia'
           archive_output: true
           export_debug: true
@@ -26,4 +28,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-build
-          path: /github/home/.local/share/godot/builds/
+          path: /home/runner/build/
